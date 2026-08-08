@@ -110,11 +110,27 @@ public class RecipeService extends CustomService{
     public void deleteRecipe(Long id) throws IllegalAccessException {
         User user = Optional.ofNullable(getUserFromAuth()).orElseThrow(() -> new BadCredentialsException("User must be authenticated to delete a recipe"));
         Recipe recipeToDelete = recipeRepository.findById(id).orElseThrow(() -> new NoSuchElementException("Recipe not found with id: " + id));
-        if (!user.getUserName().equals(recipeToDelete.getUserName())) {
+        if (!isAdmin() && !user.getUserName().equals(recipeToDelete.getUserName())) {
             throw new IllegalAccessException("This recipe does not belong to user: %s, you can not delete it!".formatted(user.getUserName()));
         }
         log.info("Deleting recipe '{}' (id={}) by user '{}'", recipeToDelete.getName(), id, user.getUserName());
         recipeRepository.deleteById(id);
+    }
+
+    @Transactional
+    public Page<Recipe> getAllRecipesForAdmin(Pageable pageable) {
+        return recipeRepository.findAll(pageable);
+    }
+
+    @Transactional
+    public void changePublished(Long recipeId, Boolean published) throws WrongRecipeElementException {
+        Recipe recipe = recipeRepository.findById(recipeId)
+                .orElseThrow(() -> new NoSuchElementException("Recipe not found with id: " + recipeId));
+        if (published == null) {
+            throw new WrongRecipeElementException("Published flag must not be null");
+        }
+        recipe.setPublished(published);
+        log.info("Recipe '{}' (id={}) published={}", recipe.getName(), recipeId, published);
     }
 
     @Transactional

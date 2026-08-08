@@ -112,6 +112,17 @@ public class RecipeController {
         return ResponseEntity.ok(recipeService.getRecipeByUser(pageable).map(this::toDto));
     }
 
+    @GetMapping(path = "/admin/all")
+    public ResponseEntity<Page<RecipeDto>> getAllRecipesForAdmin(Pageable pageable) {
+        return ResponseEntity.ok(recipeService.getAllRecipesForAdmin(pageable).map(this::toDto));
+    }
+
+    @PatchMapping(path = "/{recipeId}/published")
+    public ResponseEntity<Boolean> changePublished(@PathVariable Long recipeId, @RequestBody Boolean published) throws WrongRecipeElementException {
+        recipeService.changePublished(recipeId, published);
+        return ResponseEntity.ok(true);
+    }
+
     @PostMapping(path = "/tag/required")
     public ResponseEntity<Page<RecipeDto>> getRecipeByTagsRequired(@RequestBody Set<String> tags, Pageable pageable) {
         return ResponseEntity.ok(recipeService.getRecipeByTagsRequired(tags, pageable).map(this::toDto));

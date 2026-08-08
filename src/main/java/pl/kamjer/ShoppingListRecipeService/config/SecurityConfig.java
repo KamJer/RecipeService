@@ -40,11 +40,13 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth ->
                         auth
                                 .requestMatchers(HttpMethod.OPTIONS).permitAll()
+                                .requestMatchers(HttpMethod.GET, "/recipe/admin/all").hasAuthority("ADMIN")
+                                .requestMatchers(HttpMethod.PATCH, "/recipe/*/published").hasAuthority("ADMIN")
+                                .requestMatchers(HttpMethod.POST, "/tags").hasAuthority("ADMIN")
+                                .requestMatchers(HttpMethod.PUT, "/tags/**").hasAuthority("ADMIN")
+                                .requestMatchers(HttpMethod.DELETE, "/tags/**").hasAuthority("ADMIN")
                                 .requestMatchers(HttpMethod.GET, "/recipe/user").authenticated()
                                 .requestMatchers(HttpMethod.GET).permitAll()
-                                .requestMatchers(HttpMethod.POST, "/tags").hasAuthority("admin")
-                                .requestMatchers(HttpMethod.PUT, "/tags/**").hasAuthority("admin")
-                                .requestMatchers(HttpMethod.DELETE, "/tags/**").hasAuthority("admin")
                                 .anyRequest().authenticated()
                 );
         return http.build();

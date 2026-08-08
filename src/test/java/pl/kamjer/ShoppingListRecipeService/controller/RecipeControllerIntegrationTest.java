@@ -19,6 +19,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import pl.kamjer.ShoppingListRecipeService.client.UserClient;
 import pl.kamjer.ShoppingListRecipeService.config.TestSecurityConfig;
+import pl.kamjer.ShoppingListRecipeService.config.UserInfo;
 import pl.kamjer.ShoppingListRecipeService.model.Tag;
 import pl.kamjer.ShoppingListRecipeService.model.dto.*;
 import pl.kamjer.ShoppingListRecipeService.repository.RecipeRepository;
@@ -53,8 +54,8 @@ class RecipeControllerIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        when(userClient.getUserByUserName(anyString(), anyString()))
-                .thenReturn(UserDto.builder().userName("tester").build());
+        when(userClient.isValid(anyString()))
+                .thenReturn(UserInfo.builder().userName("tester").build());
 
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken("tester", null, List.of());

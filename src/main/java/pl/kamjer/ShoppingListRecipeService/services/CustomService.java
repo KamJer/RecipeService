@@ -4,11 +4,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import pl.kamjer.ShoppingListRecipeService.client.UserClient;
+import pl.kamjer.ShoppingListRecipeService.config.UserInfo;
 import pl.kamjer.ShoppingListRecipeService.model.User;
-import pl.kamjer.ShoppingListRecipeService.model.dto.UserDto;
 
 import java.util.Optional;
 
@@ -32,13 +33,26 @@ public class CustomService {
                             log.warn("No token found in authentication details for user: {}", userName);
                             return null;
                         }
-                        UserDto userDto = secClient.getUserByUserName(userName, token);
-                        return objectMapper.convertValue(userDto, User.class);
+                        UserInfo userInfo = secClient.isValid(token);
+                        if (userInfo == null) {
+                            return null;
+                        }
+                        return User.builder().userName(userInfo.getUserName()).build();
                     } catch (Exception e) {
                         log.error("Failed to fetch user from auth service: {}", e.getMessage());
                         return null;
                     }
                 })
                 .orElse(null);
+    }
+
+    public boolean isAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null) {
+            return false;
+        }
+        return auth.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .anyMatch(authority -> "ADMIN".equalsIgnoreCase(authority));
     }
 }

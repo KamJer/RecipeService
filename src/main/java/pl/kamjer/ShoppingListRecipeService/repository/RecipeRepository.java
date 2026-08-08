@@ -11,6 +11,7 @@ import pl.kamjer.ShoppingListRecipeService.model.Recipe;
 import java.util.Optional;
 import java.util.Set;
 
+
 @Repository
 public interface RecipeRepository extends JpaRepository<Recipe, Long> {
 
@@ -49,14 +50,14 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
                 FROM Recipe r
                 JOIN r.tags t
                 WHERE t.tag IN :tags
-                AND (published = true OR (:userName IS NOT NULL AND r.userName = :userName))
+                AND (r.published = true OR (:userName IS NOT NULL AND r.userName = :userName))
             """,
             countQuery = """
                         SELECT COUNT(DISTINCT r)
                         FROM Recipe r
                         JOIN r.tags t
                         WHERE t.tag IN :tags
-                        AND (published = true OR (:userName IS NOT NULL AND r.userName = :userName))
+                        AND (r.published = true OR (:userName IS NOT NULL AND r.userName = :userName))
                     """)
     Page<Recipe> findByAnyTag(@Param("tags") Set<String> tags, String userName, Pageable pageable);
 
