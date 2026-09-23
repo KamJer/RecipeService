@@ -36,3 +36,6 @@ src/main/resources/application-secret*.properties
 
 # Analiza problemów z tagami
 tagi_problemy.csv
+
+# Local reports
+raport.md
