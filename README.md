@@ -9,7 +9,7 @@ Backend microservice that **stores and serves recipes** for a shopping-list ecos
 - Persists **recipes** with **ingredients**, **steps**, **tags**, and optional publication/source fields.
 - Supports **full-text and paginated** recipe search (by name, by product lists with optional “missing ingredient” tolerance, by required products, by tags).
 - Maintains **user-specific recipe lists** via a `recipe_user` link table (resolved using the authenticated user from the security service).
-- Exposes a read-only **tag catalog** endpoint.
+- Exposes a **tag catalog** endpoint — public reads, admin-only create/update/delete.
 
 ## What it is for
 
@@ -140,6 +140,25 @@ Development:
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
+## Docker
+
+A multi-stage `Dockerfile` (Maven 3.9 build → `eclipse-temurin:21-jre-alpine` runtime) is included:
+
+```bash
+docker build -t shopping-list-recipes .
+docker run -d -p 6443:6443 \
+  -e DB_USERNAME=... -e DB_PASSWORD=... \
+  -e USER_SERVICE_BASE_URL=http://localhost:4443/user \
+  shopping-list-recipes
+```
+
+For a full local stack (all three backend services + the web frontend on one Docker network), use the `docker-compose.yml` at the repository root:
+
+```bash
+docker compose up -d --build
+docker compose down
+```
+
 ---
 
 ## API overview
@@ -161,14 +180,20 @@ Authentication is via `Authorization: Bearer <JWT>` header. Write endpoints (PUT
 | `POST` | `/recipe/products/required` | Public | `RecipeRequestDto` | `Page<RecipeDto>` | Recipes requiring **all** given products (paged) |
 | `POST` | `/recipe/tag` | Public | list of tag names | `Page<RecipeDto>` | Recipes matching **any** given tag (paged) |
 | `POST` | `/recipe/tag/required` | Public | list of tag names | `Page<RecipeDto>` | Recipes requiring **all** given tags (paged) |
+| `GET` | `/recipe/exact/{name}` | Public | — | `RecipeDto` or `404` | Get recipe by exact name |
 | `GET` | `/recipe/user` | **JWT** | — | `Page<RecipeDto>` | Paged recipes owned by the authenticated user |
+| `GET` | `/recipe/admin/all` | **ADMIN** | — | `Page<RecipeDto>` | All recipes incl. private ones (admin panel) |
+| `PATCH` | `/recipe/{recipeId}/published` | **ADMIN** | `Boolean` JSON | `Boolean` | Toggle recipe published flag |
 | `GET` | `/recipe` | Public | — | `Page<RecipeDto>` | All recipes (paged) |
 
 ### Tags (`/tags`)
 
 | Method | Path | Auth | Response | Description |
 |--------|------|------|----------|-------------|
-| `GET` | `/tags` | Public | `List<String>` | All available tags |
+| `GET` | `/tags` | Public | `Set<String>` | All available tags |
+| `POST` | `/tags` | **ADMIN** | tag name | Create a tag |
+| `PUT` | `/tags/{tag}` | **ADMIN** | tag name | Rename a tag |
+| `DELETE` | `/tags/{tag}` | **ADMIN** | `204 No Content` | Delete a tag |
 
 ### Data types – JSON schemas
 
@@ -303,6 +328,7 @@ All `GET` endpoints that return multiple recipes use Spring Data pagination. Add
 
 - **CSRF is disabled** (typical for stateless JWT APIs).
 - **`GET /recipe/user`** requires an authenticated principal; the service validates the JWT with the **Shopping Security Service** using `user.service.base-url`.
+- **Admin-only endpoints** (`ADMIN` or `SUPER_ADMIN` authority): `GET /recipe/admin/all`, `PATCH /recipe/*/published`, `POST /tags`, `PUT /tags/**`, `DELETE /tags/**`.
 - Other **GET** requests are permitted without authentication; review `SecurityConfig` if you need to lock down writes or additional routes.
 
 ---
